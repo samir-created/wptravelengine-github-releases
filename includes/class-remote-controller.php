@@ -190,7 +190,8 @@ class RemoteController {
 		$token = wp_generate_password( 40, false );
 		set_transient( self::LOGIN_PREFIX . hash( 'sha256', $token ), get_current_user_id(), self::LOGIN_TTL );
 
-		$redirect = wp_validate_redirect( (string) $request->get_param( 'redirect' ), admin_url() );
+		// An empty redirect validates to '' (no host to reject), which wp_safe_redirect() then refuses: fall back to wp-admin.
+		$redirect = wp_validate_redirect( (string) $request->get_param( 'redirect' ), admin_url() ) ?: admin_url();
 
 		return new \WP_REST_Response( [
 			'url'        => add_query_arg( [ self::LOGIN_PARAM => $token, 'redirect_to' => rawurlencode( $redirect ) ], home_url( '/' ) ),
@@ -215,7 +216,7 @@ class RemoteController {
 		wp_set_auth_cookie( $user_id );
 
 		$redirect = isset( $_GET['redirect_to'] ) ? wp_unslash( $_GET['redirect_to'] ) : ''; // $_GET is already decoded once
-		wp_safe_redirect( wp_validate_redirect( $redirect, admin_url() ) );
+		wp_safe_redirect( wp_validate_redirect( $redirect, admin_url() ) ?: admin_url() );
 		exit;
 	}
 }
